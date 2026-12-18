@@ -1,1 +1,51 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>わたしの時間割</title>
+</head>
+<body>
+<h1>わたしの時間割</h1>
 
+<h2>1. 悩みを書く</h2>
+<textarea id="worry" rows="4" style="width:100%"></textarea>
+
+<h2>2. 声を録音する</h2>
+<button id="rec">録音スタート</button>
+<audio id="player" controls></audio>
+
+<h2>3. 時間割をつくる</h2>
+<button id="make">つくる</button>
+<div id="result"></div>
+
+<script>
+let recorder, chunks = [];
+const rec = document.getElementById("rec");
+
+rec.onclick = async () => {
+  if (recorder && recorder.state === "recording") {
+    recorder.stop();
+    rec.textContent = "録音スタート";
+    return;
+  }
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  recorder = new MediaRecorder(stream);
+  chunks = [];
+  recorder.ondataavailable = e => chunks.push(e.data);
+  recorder.onstop = () => {
+    document.getElementById("player").src =
+      URL.createObjectURL(new Blob(chunks));
+  };
+  recorder.start();
+  rec.textContent = "停止";
+};
+
+document.getElementById("make").onclick = () => {
+  const w = document.getElementById("worry").value;
+  document.getElementById("result").textContent =
+    "（ここに時間割が出ます）悩み：" + w;
+};
+</script>
+</body>
+</html>
