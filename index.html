@@ -3,48 +3,60 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>わたしの時間割</title>
+<title>3人の勉強プラン</title>
 </head>
-<body>
-<h1>わたしの時間割</h1>
+<body style="font-family:sans-serif;max-width:600px;margin:auto;padding:16px">
+<h1>3人の勉強プラン</h1>
 
-<h2>1. 悩みを書く</h2>
-<textarea id="worry" rows="4" style="width:100%"></textarea>
+<h2>1. 3人の名前</h2>
+<input id="n1" placeholder="1人目の名前" style="width:100%;margin-bottom:6px">
+<input id="n2" placeholder="2人目の名前" style="width:100%;margin-bottom:6px">
+<input id="n3" placeholder="3人目の名前" style="width:100%">
 
-<h2>2. 声を録音する</h2>
-<button id="rec">録音スタート</button>
-<audio id="player" controls></audio>
+<h2>2. 1日に勉強できる時間(分)</h2>
+<input id="min" type="number" value="90" style="width:100%">
 
-<h2>3. 時間割をつくる</h2>
-<button id="make">つくる</button>
-<div id="result"></div>
+<h2>3. 録音の文字起こし</h2>
+<textarea id="transcript" rows="8" style="width:100%"
+  placeholder="文字起こしをここに貼る"></textarea>
+<p>またはテキストファイル:
+<input type="file" id="file" accept=".txt"></p>
+
+<button id="make">AIへの指示文をつくる</button>
+
+<h2>4. 指示文</h2>
+<textarea id="out" rows="10" style="width:100%" readonly></textarea>
+<button id="copy">コピー</button>
 
 <script>
-let recorder, chunks = [];
-const rec = document.getElementById("rec");
-
-rec.onclick = async () => {
-  if (recorder && recorder.state === "recording") {
-    recorder.stop();
-    rec.textContent = "録音スタート";
-    return;
-  }
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-  recorder = new MediaRecorder(stream);
-  chunks = [];
-  recorder.ondataavailable = e => chunks.push(e.data);
-  recorder.onstop = () => {
-    document.getElementById("player").src =
-      URL.createObjectURL(new Blob(chunks));
-  };
-  recorder.start();
-  rec.textContent = "停止";
+document.getElementById("file").onchange = async (e) => {
+  const f = e.target.files[0];
+  if (f) document.getElementById("transcript").value = await f.text();
 };
 
 document.getElementById("make").onclick = () => {
-  const w = document.getElementById("worry").value;
-  document.getElementById("result").textContent =
-    "（ここに時間割が出ます）悩み：" + w;
+  const names = ["n1","n2","n3"]
+    .map(id => document.getElementById(id).value.trim())
+    .filter(Boolean).join("、");
+  const min = document.getElementById("min").value;
+  const t = document.getElementById("transcript").value;
+
+  document.getElementById("out").value =
+`次の文字起こしは、${names}の3人が得意教科・苦手教科について話した録音です。
+
+【やってほしいこと】
+1. 一人ずつ、得意教科・苦手教科・本人が言っている悩みを整理する
+2. 一人ずつ、その人に合った勉強方法を提案する
+3. 一人ずつ、1日${min}分で回せる1週間の勉強時間割を表にする
+4. 文字起こしにないことは決めつけず、足りない情報は最後に質問する
+
+【文字起こし】
+${t}`;
+};
+
+document.getElementById("copy").onclick = async () => {
+  await navigator.clipboard.writeText(document.getElementById("out").value);
+  document.getElementById("copy").textContent = "コピーした!";
 };
 </script>
 </body>
